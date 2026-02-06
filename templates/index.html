@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Disease Prediction System</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/choices.js/public/assets/styles/choices.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+    <div class="background-animation">
+        <div class="shape"></div>
+        <div class="shape"></div>
+        <div class="shape"></div>
+    </div>
+
+    <div class="container">
+        <header>
+            <div class="logo">
+                <i class="fas fa-heartbeat"></i>
+            </div>
+            <h1>AI Disease Prediction System</h1>
+            <p>Advanced Machine Learning for Health Diagnostics</p>
+        </header>
+
+        <div class="card">
+            <div class="card-header">
+                <i class="fas fa-stethoscope"></i>
+                <h2>Select Your Symptoms</h2>
+            </div>
+            
+            <form id="predictionForm">
+                <div class="form-group">
+                    <label for="symptoms-select">
+                        <i class="fas fa-search"></i> Search and Select Symptoms
+                    </label>
+                    <select id="symptoms-select" multiple>
+                        {% for symptom in symptoms %}
+                        <option value="{{ symptom }}">{{ symptom }}</option>
+                        {% endfor %}
+                    </select>
+                    <div class="help-text">
+                        <i class="fas fa-info-circle"></i> 
+                        Start typing to search symptoms. Select multiple symptoms for better accuracy.
+                    </div>
+                </div>
+
+                <div class="selected-symptoms" id="selectedSymptomsDisplay">
+                    <div class="symptoms-label">
+                        <i class="fas fa-check-circle"></i> 
+                        <span id="symptomCount">0</span> Symptoms Selected
+                    </div>
+                </div>
+
+                <button type="submit" class="btn btn-primary" id="predictBtn">
+                    <i class="fas fa-brain"></i>
+                    <span>Analyze & Predict</span>
+                </button>
+            </form>
+
+            <div id="loadingSpinner" class="loading-spinner" style="display: none;">
+                <div class="spinner"></div>
+                <p>Analyzing symptoms...</p>
+            </div>
+
+            <div id="resultSection" class="result-section" style="display: none;">
+                <div class="result-card">
+                    <div class="result-icon">
+                        <i class="fas fa-clipboard-check"></i>
+                    </div>
+                    <h3>Prediction Result</h3>
+                    <div class="disease-result" id="diseaseResult"></div>
+                    <div class="result-meta">
+                        <span><i class="fas fa-list-ul"></i> Based on <span id="resultSymptomCount"></span> symptoms</span>
+                    </div>
+                    <button class="btn btn-secondary" onclick="resetForm()">
+                        <i class="fas fa-redo"></i> New Prediction
+                    </button>
+                </div>
+            </div>
+
+            <div id="errorSection" class="error-section" style="display: none;">
+                <div class="error-card">
+                    <i class="fas fa-exclamation-triangle"></i>
+                    <h3>Error</h3>
+                    <p id="errorMessage"></p>
+                    <button class="btn btn-secondary" onclick="hideError()">
+                        <i class="fas fa-times"></i> Close
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <footer>
+            <div class="footer-content">
+                <div class="footer-item">
+                    <i class="fas fa-shield-alt"></i>
+                    <p>Secure & Private</p>
+                </div>
+                <div class="footer-item">
+                    <i class="fas fa-robot"></i>
+                    <p>AI Powered</p>
+                </div>
+                <div class="footer-item">
+                    <i class="fas fa-chart-line"></i>
+                    <p>High Accuracy</p>
+                </div>
+            </div>
+            <p class="disclaimer">
+                <i class="fas fa-info-circle"></i> 
+                This system is for educational purposes. Always consult with healthcare professionals for medical advice.
+            </p>
+        </footer>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/choices.js/public/assets/scripts/choices.min.js"></script>
+    <script>
+        // Initialize Choices.js for searchable multi-select
+        const element = document.getElementById('symptoms-select');
+        const choices = new Choices(element, {
+            removeItemButton: true,
+            searchEnabled: true,
+            searchPlaceholderValue: 'Search symptoms...',
+            placeholder: true,
+            placeholderValue: 'Start typing to search...',
+            noResultsText: 'No symptoms found',
+            itemSelectText: 'Click to select',
+            maxItemCount: -1,
+            searchResultLimit: 10,
+            shouldSort: true,
+            sorter: function(a, b) {
+                return a.label.localeCompare(b.label);
+            }
+        });
+
+        // Update symptom count
+        element.addEventListener('change', function() {
+            const count = choices.getValue().length;
+            document.getElementById('symptomCount').textContent = count;
+        });
+
+        // Form submission
+        document.getElementById('predictionForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            
+            const selectedSymptoms = choices.getValue().map(item => item.value);
+            
+            if (selectedSymptoms.length === 0) {
+                showError('Please select at least one symptom.');
+                return;
+            }
+
+            // Show loading
+            document.getElementById('loadingSpinner').style.display = 'block';
+            document.getElementById('resultSection').style.display = 'none';
+            document.getElementById('errorSection').style.display = 'none';
+            document.getElementById('predictBtn').disabled = true;
+
+            try {
+                const response = await fetch('/predict', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ symptoms: selectedSymptoms })
+                });
+
+                const data = await response.json();
+
+                // Hide loading
+                document.getElementById('loadingSpinner').style.display = 'none';
+                document.getElementById('predictBtn').disabled = false;
+
+                if (response.ok) {
+                    // Show result
+                    document.getElementById('diseaseResult').textContent = data.disease;
+                    document.getElementById('resultSymptomCount').textContent = data.symptoms_count;
+                    document.getElementById('resultSection').style.display = 'block';
+                    
+                    // Scroll to result
+                    document.getElementById('resultSection').scrollIntoView({ behavior: 'smooth' });
+                } else {
+                    showError(data.error || 'An error occurred during prediction.');
+                }
+            } catch (error) {
+                document.getElementById('loadingSpinner').style.display = 'none';
+                document.getElementById('predictBtn').disabled = false;
+                showError('Network error. Please check your connection and try again.');
+            }
+        });
+
+        function showError(message) {
+            document.getElementById('errorMessage').textContent = message;
+            document.getElementById('errorSection').style.display = 'block';
+            document.getElementById('errorSection').scrollIntoView({ behavior: 'smooth' });
+        }
+
+        function hideError() {
+            document.getElementById('errorSection').style.display = 'none';
+        }
+
+        function resetForm() {
+            choices.removeActiveItems();
+            document.getElementById('symptomCount').textContent = '0';
+            document.getElementById('resultSection').style.display = 'none';
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+    </script>
+</body>
+</html>
