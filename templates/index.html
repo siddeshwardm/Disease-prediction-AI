@@ -55,9 +55,8 @@
                 <button class="mode-tab active" data-mode="select">
                     <i class="fas fa-list-check"></i> Select Symptoms
                 </button>
-                <button class="mode-tab" data-mode="nlp" disabled title="Coming soon - NLP Mode">
+                <button class="mode-tab" data-mode="nlp">
                     <i class="fas fa-comment-medical"></i> Describe in English
-                    <span class="coming-soon-badge">Soon</span>
                 </button>
             </div>
 
@@ -99,21 +98,63 @@
                 </form>
             </div>
 
-            <!-- NLP Mode (Coming Soon) -->
+            <!-- NLP Mode -->
             <div class="card" id="nlpMode" style="display:none;">
                 <div class="card-header">
                     <i class="fas fa-comment-medical"></i>
                     <h2>Describe Your Symptoms</h2>
-                    <p class="card-subtitle">Tell us how you feel in plain English</p>
+                    <p class="card-subtitle">Tell us how you feel in plain English — our AI extracts symptoms automatically</p>
                 </div>
-                <div class="nlp-preview">
-                    <div class="nlp-textarea-wrapper">
-                        <textarea class="nlp-textarea" placeholder="Example: I've been having a headache for 3 days, feeling nauseous, and my eyes are sensitive to light..." disabled></textarea>
-                        <div class="nlp-overlay">
-                            <i class="fas fa-lock"></i>
-                            <h3>NLP Mode Coming Soon</h3>
-                            <p>Soon you'll be able to describe your symptoms in natural language and our AI will understand and predict diseases from your description.</p>
+
+                <!-- Backend Toggle -->
+                <div class="nlp-backend-toggle">
+                    <label class="backend-option">
+                        <input type="radio" name="nlp-backend" value="transformer" checked>
+                        <span class="backend-label">
+                            <i class="fas fa-microchip"></i> Offline (Sentence Transformer)
+                        </span>
+                        <span class="backend-desc">Fast, private, no API key needed</span>
+                    </label>
+                    <label class="backend-option">
+                        <input type="radio" name="nlp-backend" value="llm">
+                        <span class="backend-label">
+                            <i class="fas fa-cloud"></i> LLM (Google Gemini)
+                        </span>
+                        <span class="backend-desc">More accurate, requires API key</span>
+                    </label>
+                </div>
+
+                <form id="nlpForm">
+                    <div class="form-group">
+                        <label for="nlpTextarea">
+                            <i class="fas fa-pen"></i> Describe how you feel
+                        </label>
+                        <div class="nlp-textarea-wrapper">
+                            <textarea id="nlpTextarea" class="nlp-textarea" placeholder="Example: I've been having a headache for 3 days, feeling nauseous, and my eyes are sensitive to light. I also have a mild fever and body aches..."></textarea>
                         </div>
+                        <div class="help-text">
+                            <i class="fas fa-info-circle"></i>
+                            Describe all your symptoms in detail. The AI will identify and match them to known medical symptoms.
+                        </div>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary" id="nlpPredictBtn">
+                        <i class="fas fa-brain"></i>
+                        <span>Extract Symptoms &amp; Predict</span>
+                    </button>
+                </form>
+
+                <!-- Extracted Symptoms Display -->
+                <div id="nlpExtractedSection" class="nlp-extracted-section" style="display:none;">
+                    <div class="extracted-header">
+                        <i class="fas fa-check-double"></i>
+                        <h3>Extracted Symptoms (<span id="nlpMatchCount">0</span>)</h3>
+                        <span class="extracted-backend-badge" id="nlpBackendBadge"></span>
+                    </div>
+                    <div class="extracted-symptoms-list" id="nlpExtractedList"></div>
+                    <div class="extracted-confidence">
+                        <i class="fas fa-chart-line"></i>
+                        Confidence: <span id="nlpConfidence">0%</span>
                     </div>
                 </div>
             </div>
@@ -667,6 +708,66 @@
             searchInput.value = '';
             searchClear.style.display = 'none';
             renderInfoList();
+        });
+
+        // ===================== NLP PREDICTION =====================
+        document.getElementById('nlpForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const text = document.getElementById('nlpTextarea').value.trim();
+            const backend = document.querySelector('input[name="nlp-backend"]:checked').value;
+
+            if (!text) {
+                showError('Please describe your symptoms first.');
+                return;
+            }
+
+            document.getElementById('loadingSpinner').style.display = 'block';
+            document.getElementById('loadingSpinner').querySelector('p').textContent =
+                `Analyzing with ${backend === 'llm' ? 'Gemini LLM' : 'Sentence Transformer'}...`;
+            document.getElementById('resultSection').style.display = 'none';
+            document.getElementById('errorSection').style.display = 'none';
+            document.getElementById('nlpExtractedSection').style.display = 'none';
+            document.getElementById('nlpPredictBtn').disabled = true;
+
+            try {
+                const response = await fetch('/predict-nlp', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ text, backend })
+                });
+                const data = await response.json();
+
+                document.getElementById('loadingSpinner').style.display = 'none';
+                document.getElementById('nlpPredictBtn').disabled = false;
+
+                if (response.ok) {
+                    // Show extracted symptoms
+                    const extractedList = document.getElementById('nlpExtractedList');
+                    extractedList.innerHTML = data.matched_symptoms.map(s =>
+                        `<span class="extracted-symptom-tag"><i class="fas fa-check-circle"></i> ${s}</span>`
+                    ).join('');
+                    document.getElementById('nlpMatchCount').textContent = data.symptoms_count;
+                    document.getElementById('nlpConfidence').textContent =
+                        (data.confidence * 100).toFixed(1) + '%';
+                    document.getElementById('nlpBackendBadge').textContent =
+                        data.backend === 'llm' ? 'Gemini LLM' : 'Transformer';
+                    document.getElementById('nlpBackendBadge').className =
+                        'extracted-backend-badge badge-' + data.backend;
+                    document.getElementById('nlpExtractedSection').style.display = 'block';
+
+                    // Show disease prediction
+                    document.getElementById('diseaseResult').textContent = data.disease;
+                    document.getElementById('resultSymptomCount').textContent = data.symptoms_count;
+                    document.getElementById('resultSection').style.display = 'block';
+                    document.getElementById('resultSection').scrollIntoView({ behavior: 'smooth' });
+                } else {
+                    showError(data.error || 'Failed to extract symptoms.');
+                }
+            } catch (error) {
+                document.getElementById('loadingSpinner').style.display = 'none';
+                document.getElementById('nlpPredictBtn').disabled = false;
+                showError('Network error. Please check your connection.');
+            }
         });
     </script>
 </body>
