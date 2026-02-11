@@ -4,6 +4,4 @@ pandas
 tensorflow
 scikit-learn
 xgboost
-lightgbm
-matplotlib
-seaborn
+joblib

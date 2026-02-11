@@ -1,21 +1,21 @@
 from flask import Flask, request, render_template, jsonify
 import numpy as np
-import pickle
+import joblib
 from utils import symptoms_dict, diseases_list
 
 app = Flask(__name__)
 
 try:
-    model = pickle.load(open("models/ensemble_model.pkl", "rb"))
+    model = joblib.load("models/ensemble_model_augmented.joblib")
     print("✅ Model loaded successfully.")
-except:
+except Exception as e:
     model = None
-    print("⚠️ Model not found. Run train_model.py first.")
+    print(f"⚠️ Model not found. Run train_model.py first. ({e})")
 
 @app.route("/")
 def index():
-    # Pass symptoms list to template
-    symptoms_list = sorted([s.replace("_", " ").title() for s in symptoms_dict.keys()])
+    # Pass symptoms list to template - symptoms already have spaces in new dataset
+    symptoms_list = sorted([s.title() for s in symptoms_dict.keys()])
     return render_template("index.html", symptoms=symptoms_list)
 
 @app.route("/predict", methods=["POST"])
@@ -29,8 +29,8 @@ def predict():
     if not user_symptoms:
         return jsonify({"error": "Please select at least one symptom."}), 400
     
-    # Convert user-friendly names back to internal format
-    user_symptoms_internal = [s.lower().replace(" ", "_") for s in user_symptoms]
+    # Convert user-friendly names to lowercase for matching
+    user_symptoms_internal = [s.lower() for s in user_symptoms]
     
     input_vector = np.zeros(len(symptoms_dict))
     for s in user_symptoms_internal:

@@ -1,31 +1,26 @@
 import numpy as np
 import pandas as pd
-import pickle
-from sklearn.metrics import accuracy_score, classification_report, confusion_matrix
-import matplotlib.pyplot as plt
-import seaborn as sns
+import joblib
+from sklearn.model_selection import train_test_split
+from sklearn.metrics import accuracy_score, classification_report
 from utils import symptoms_dict, diseases_list, label_encoder
 
 print("📦 Loading trained model...")
-model = pickle.load(open("models/ensemble_model.pkl", "rb"))
+model = joblib.load("models/ensemble_model_augmented.joblib")
 
-df_test = pd.read_csv("datasets/test_data_fixed.csv")
-X_test = df_test.drop("prognosis", axis=1).values
-y_test = label_encoder.transform(df_test["prognosis"])
+print("📦 Loading dataset for evaluation...")
+df = pd.read_csv("new dataset/Final_Augmented_dataset_Diseases_and_Symptoms.csv")
 
-print("\n📊 Evaluating Hybrid Model...")
+X = df.drop("diseases", axis=1).values
+y = label_encoder.transform(df["diseases"])
+
+# Use a held-out test split for evaluation
+_, X_test, _, y_test = train_test_split(X, y, test_size=0.2, random_state=42, stratify=y)
+
+print(f"\n📊 Evaluating Hybrid Model on {len(X_test)} test samples...")
 y_pred = model.predict(X_test)
 acc = accuracy_score(y_test, y_pred)
 print(f"\n🏆 Hybrid Ensemble Accuracy: {acc*100:.2f}%")
 
 print("\n🧾 Classification Report:")
 print(classification_report(y_test, y_pred, target_names=list(diseases_list.values())))
-
-# Confusion Matrix
-cm = confusion_matrix(y_test, y_pred)
-plt.figure(figsize=(10, 8))
-sns.heatmap(cm, cmap='Blues', annot=False)
-plt.title(f'Confusion Matrix (Accuracy: {acc*100:.2f}%)')
-plt.xlabel("Predicted")
-plt.ylabel("Actual")
-plt.show()

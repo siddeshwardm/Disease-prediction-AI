@@ -8,9 +8,16 @@ __pycache__/
 
 # Virtual environments
 venv/
+venv310/
 env/
 .venv/
 .env/
+
+# Jupyter checkpoints
+.ipynb_checkpoints/
+
+# Editor/tool configs
+.qodo/
 
 # Distribution / packaging
 .Python
