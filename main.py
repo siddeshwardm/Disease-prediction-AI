@@ -18,6 +18,18 @@ def index():
     symptoms_list = sorted([s.title() for s in symptoms_dict.keys()])
     return render_template("index.html", symptoms=symptoms_list)
 
+@app.route("/api/dataset-info")
+def dataset_info():
+    """Return dataset coverage info for the information page."""
+    symptoms_list = sorted([s.title() for s in symptoms_dict.keys()])
+    diseases_names = sorted(diseases_list.values())
+    return jsonify({
+        "total_symptoms": len(symptoms_list),
+        "total_diseases": len(diseases_names),
+        "symptoms": symptoms_list,
+        "diseases": diseases_names
+    })
+
 @app.route("/predict", methods=["POST"])
 def predict():
     if not model:
