@@ -1,80 +1,21 @@
-# Byte-compiled / optimized / DLL files
+# ============================================================
+# .gitignore - Symptoms-Based Disease Prediction
+# ============================================================
+
+# --- Python bytecode ---
 __pycache__/
 *.py[cod]
 *$py.class
-
-# C extensions
 *.so
 
-# Virtual environments
+# --- Virtual environments ---
 venv/
 venv310/
-env/
 .venv/
-.env/
-
-# Jupyter checkpoints
-.ipynb_checkpoints/
-
-# Editor/tool configs
-.qodo/
-
-# Distribution / packaging
-.Python
-build/
-develop-eggs/
-dist/
-downloads/
-eggs/
-.eggs/
-lib/
-lib64/
-parts/
-sdist/
-var/
-wheels/
-*.egg-info/
-.installed.cfg
-*.egg
-
-# PyInstaller
-*.manifest
-*.spec
-
-# Installer logs
-pip-log.txt
-pip-delete-this-directory.txt
-
-# Unit test / coverage reports
-htmlcov/
-.tox/
-.nox/
-.coverage
-.coverage.*
-.cache
-nosetests.xml
-coverage.xml
-*.cover
-*.py,cover
-.hypothesis/
-.pytest_cache/
-
-# Jupyter Notebook
-.ipynb_checkpoints
-
-# IPython
-profile_default/
-ipython_config.py
-
-# pyenv
-.python-version
-
-# Environments
-.env
-.venv
+env/
 ENV/
 
-# IDE / Editor settings
+# --- IDE / Editor ---
 .vscode/
 .idea/
 *.swp
@@ -82,39 +23,42 @@ ENV/
 *~
 .qodo/
 
-# Trained ML models (large files - keep locally, don't push)
+# --- Trained models (large binary files) ---
+models/*.joblib
 models/*.pkl
 models/*.h5
 models/*.keras
-models/*.joblib
-*.pkl
-*.h5
-*.keras
-*.joblib
+models/dl_weights/
 
-# Datasets (large files - keep locally, add specific ones if needed)
-datasets/
-new dataset/
-*.csv
-*.xlsx
-*.xls
+# --- Dataset (large CSV, keep locally) ---
+data/*.csv
+data/*.xlsx
+data/*.xls
 
-# Flask
+# --- Jupyter ---
+.ipynb_checkpoints/
+
+# --- Distribution / packaging ---
+build/
+dist/
+*.egg-info/
+*.egg
+
+# --- Testing / coverage ---
+.pytest_cache/
+htmlcov/
+.coverage
+*.cover
+
+# --- Flask ---
 instance/
 .webassets-cache
 
-# Logs
+# --- Logs ---
 *.log
 logs/
 
-# OS generated files
+# --- OS ---
 .DS_Store
-.DS_Store?
-._*
-.Spotlight-V100
-.Trashes
-ehthumbs.db
 Thumbs.db
-
-# Report/documentation files (optional - uncomment if needed)
-# report ppt/
+ehthumbs.db
